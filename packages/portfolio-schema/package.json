@@ -1,0 +1,29 @@
+{
+  "name": "@open-studio/portfolio-schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./projects": "./src/projects.ts",
+    "./profile": "./src/profile.ts",
+    "./canvas-tools": "./src/canvas-tools.ts",
+    "./decision": "./src/decision.ts",
+    "./content": "./src/content/index.ts",
+    "./studio-tokens.css": "./src/generated/studio-tokens.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.6.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

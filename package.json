@@ -1,0 +1,25 @@
+{
+  "name": "open-studio",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "tokens:generate": "bun run scripts/generate-tokens.ts",
+    "tokens:check": "bun run scripts/generate-tokens.ts --check",
+    "types:cf": "bun run --filter '@open-studio/api' types:cf && bun run --filter '@open-studio/web' types:cf",
+    "typecheck": "bun run --filter '@open-studio/portfolio-schema' typecheck && bun run --filter '@open-studio/api' typecheck && bun run --filter '@open-studio/web' typecheck",
+    "test": "bun run --filter '@open-studio/portfolio-schema' test && bun run --filter '@open-studio/api' test",
+    "dev:api": "bun run --filter '@open-studio/api' dev",
+    "dev:web": "bun run --filter '@open-studio/web' dev",
+    "build:api": "bun run --filter '@open-studio/api' build:dry-run",
+    "build:web": "bun run --filter '@open-studio/web' build"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "@open-studio/portfolio-schema/studio-tokens.css";
+
+@theme inline {
+  --color-studio-canvas: var(--studio-colors-canvas);
+  --color-studio-surface: var(--studio-colors-surface);
+  --color-studio-surface-inset: var(--studio-colors-surface-inset);
+  --color-studio-control-track: var(--studio-colors-control-track);
+  --color-studio-ink: var(--studio-colors-ink);
+  --color-studio-ink-secondary: var(--studio-colors-ink-secondary);
+  --color-studio-ink-muted: var(--studio-colors-ink-muted);
+  --color-studio-tools: var(--studio-colors-tools);
+  --color-studio-selection: var(--studio-colors-selection);
+  --color-studio-navigation: var(--studio-colors-navigation);
+  --color-studio-selection-row: var(--studio-colors-selection-row);
+  --color-studio-selection-tree: var(--studio-colors-selection-tree);
+  --color-studio-action-quiet: var(--studio-colors-action-quiet);
+  --color-studio-pointer-host: var(--studio-colors-pointer-host);
+  --color-studio-line-chrome: var(--studio-colors-line-chrome);
+  --color-studio-line-panel: var(--studio-colors-line-panel);
+  --color-studio-yunque: var(--studio-colors-yunque);
+  --color-studio-arecibo: var(--studio-colors-arecibo);
+  --color-studio-ceiba: var(--studio-colors-ceiba);
+  --color-studio-morro: var(--studio-colors-morro);
+  --color-studio-planning-toolkit: var(--studio-colors-planning-toolkit);
+  --color-studio-atomic-hover: var(--studio-colors-atomic-hover);
+  --color-studio-atomic-pressed: var(--studio-colors-atomic-pressed);
+  --color-studio-atomic-focus: var(--studio-colors-atomic-focus);
+
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+  background-color: var(--studio-colors-canvas);
+  color: var(--studio-colors-ink);
+  font-family: var(--font-sans);
+}
+
+body {
+  margin: 0;
+  background-color: var(--studio-colors-canvas);
+  color: var(--studio-colors-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: var(--studio-spacing-focus-width) solid var(--studio-colors-selection);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
