@@ -176,7 +176,7 @@ export function OpenStudioShell({
                       setSection("work");
                       setOpenedProjectId(null);
                     }}
-                    className={`min-h-[38px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-all active:scale-[0.97] ${
+                    className={`min-h-[44px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-all active:scale-[0.97] ${
                       section === "work"
                         ? "bg-[var(--studio-colors-surface)] text-[var(--studio-colors-navigation)] shadow-xs"
                         : "text-[var(--studio-colors-ink-secondary)] hover:text-[var(--studio-colors-ink)]"
@@ -191,7 +191,7 @@ export function OpenStudioShell({
                       setSection("about");
                       setOpenedProjectId(null);
                     }}
-                    className={`min-h-[38px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-all active:scale-[0.97] ${
+                    className={`min-h-[44px] cursor-pointer rounded-full px-4 text-sm font-semibold transition-all active:scale-[0.97] ${
                       section === "about"
                         ? "bg-[var(--studio-colors-surface)] text-[var(--studio-colors-navigation)] shadow-xs"
                         : "text-[var(--studio-colors-ink-secondary)] hover:text-[var(--studio-colors-ink)]"
@@ -217,13 +217,13 @@ export function OpenStudioShell({
                     >
                       <Tabs.Tab
                         value="canvas"
-                        className="min-h-[38px] cursor-pointer rounded-full px-3.5 text-sm font-semibold text-[var(--studio-colors-ink-secondary)] transition-all active:scale-[0.97] data-[active]:bg-[var(--studio-colors-surface)] data-[active]:text-[var(--studio-colors-navigation)] data-[active]:shadow-xs"
+                        className="min-h-[44px] cursor-pointer rounded-full px-3.5 text-sm font-semibold text-[var(--studio-colors-ink-secondary)] transition-all active:scale-[0.97] data-[active]:bg-[var(--studio-colors-surface)] data-[active]:text-[var(--studio-colors-navigation)] data-[active]:shadow-xs"
                       >
                         Canvas
                       </Tabs.Tab>
                       <Tabs.Tab
                         value="list"
-                        className="min-h-[38px] cursor-pointer rounded-full px-3.5 text-sm font-semibold text-[var(--studio-colors-ink-secondary)] transition-all active:scale-[0.97] data-[active]:bg-[var(--studio-colors-surface)] data-[active]:text-[var(--studio-colors-navigation)] data-[active]:shadow-xs"
+                        className="min-h-[44px] cursor-pointer rounded-full px-3.5 text-sm font-semibold text-[var(--studio-colors-ink-secondary)] transition-all active:scale-[0.97] data-[active]:bg-[var(--studio-colors-surface)] data-[active]:text-[var(--studio-colors-navigation)] data-[active]:shadow-xs"
                       >
                         List
                       </Tabs.Tab>
