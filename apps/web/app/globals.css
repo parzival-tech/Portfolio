@@ -46,8 +46,16 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.studio-dot-grid {
+  background-color: var(--studio-colors-canvas);
+  background-image:
+    radial-gradient(circle, rgba(115, 130, 162, 0.42) 1.1px, transparent 1.65px),
+    radial-gradient(circle, rgba(115, 130, 162, 0.22) 0.95px, transparent 1.5px);
+  background-size: 88px 88px, 22px 22px;
+}
+
 :focus-visible {
-  outline: var(--studio-spacing-focus-width) solid var(--studio-colors-selection);
+  outline: var(--studio-spacing-focus-width) solid var(--studio-colors-atomic-focus);
   outline-offset: 2px;
 }
 

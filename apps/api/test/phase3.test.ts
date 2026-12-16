@@ -263,6 +263,85 @@ describe("apps/api Phase 3: POST /api/chat pipeline", () => {
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get("Retry-After")).toBe("60");
   });
+
+  it("emits step boundaries in local-fallback tool calls and follow-up text to prevent client auto-send loops", async () => {
+    const localChatApp = createChatRoute({
+      allowLocalFallback: true,
+      runDecision: async () => ({
+        source: "fallback",
+        decision: {
+          offTopicProbability: 0.05,
+          shouldDeflect: false,
+          targetSurface: "project_case_study",
+          complexityScore: 0.3,
+          selectedRoute: "dynamic/coqui-fast",
+        },
+      }),
+    });
+
+    const turn1 = await localChatApp.request(
+      "/chat",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            {
+              id: "u1",
+              role: "user",
+              parts: [{ type: "text", text: "Show me Yunque on the canvas" }],
+            },
+          ],
+        }),
+      },
+      createTestEnv({ API_URL: "http://localhost:8787" })
+    );
+    expect(turn1.status).toBe(200);
+    const body1 = await turn1.text();
+    expect(body1).toContain('"type":"start-step"');
+    expect(body1).toContain('"toolName":"select_project"');
+    expect(body1).toContain('"toolName":"focus_canvas_node"');
+    expect(body1).toContain('"type":"finish-step"');
+
+    const turn2 = await localChatApp.request(
+      "/chat",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [
+            {
+              id: "u1",
+              role: "user",
+              parts: [{ type: "text", text: "Show me Yunque on the canvas" }],
+            },
+            {
+              id: "a1",
+              role: "assistant",
+              parts: [
+                { type: "step-start" },
+                {
+                  type: "tool-select_project",
+                  toolCallId: "local_1",
+                  state: "output-available",
+                  input: { projectId: "yunque" },
+                  output: { selectedProjectId: "yunque" },
+                },
+              ],
+            },
+          ],
+        }),
+      },
+      createTestEnv({ API_URL: "http://localhost:8787" })
+    );
+    expect(turn2.status).toBe(200);
+    const body2 = await turn2.text();
+    expect(body2).toContain('"type":"start-step"');
+    expect(body2).toContain('"type":"text-delta"');
+    expect(body2).toContain("Yunque");
+    expect(body2).toContain('"type":"finish-step"');
+    expect(body2).not.toContain('"type":"tool-input-available"');
+  });
 });
 
 describe("apps/api Phase 3: tool sanitization & confidentiality red-line evals", () => {

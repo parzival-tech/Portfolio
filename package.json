@@ -12,7 +12,7 @@
     "tokens:check": "bun run scripts/generate-tokens.ts --check",
     "types:cf": "bun run --filter '@open-studio/api' types:cf && bun run --filter '@open-studio/web' types:cf",
     "typecheck": "bun run --filter '@open-studio/portfolio-schema' typecheck && bun run --filter '@open-studio/api' typecheck && bun run --filter '@open-studio/web' typecheck",
-    "test": "bun run --filter '@open-studio/portfolio-schema' test && bun run --filter '@open-studio/api' test",
+    "test": "bun run --filter '@open-studio/portfolio-schema' test && bun run --filter '@open-studio/api' test && bun run --filter '@open-studio/web' test",
     "dev:api": "bun run --filter '@open-studio/api' dev",
     "dev:web": "bun run --filter '@open-studio/web' dev",
     "build:api": "bun run --filter '@open-studio/api' build:dry-run",

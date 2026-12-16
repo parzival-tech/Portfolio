@@ -9,7 +9,8 @@
     "start": "wrangler dev --config dist/server/wrangler.json --port 3000",
     "deploy": "vinext-cloudflare deploy --config dist/server/wrangler.json",
     "types:cf": "wrangler types --env-interface WebEnv --strict-vars=false",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.205",
@@ -19,6 +20,7 @@
     "@open-studio/api": "workspace:*",
     "@open-studio/portfolio-schema": "workspace:*",
     "@vinext/cloudflare": "^1.4.9",
+    "ai": "^7.1.9",
     "hono": "^5.0.3",
     "motion": "^15.0.3",
     "react": "^19.3.1",
@@ -37,6 +39,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.175.0"
   }
 }

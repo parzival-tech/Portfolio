@@ -45,12 +45,18 @@ function extractLatestUserText(messages: UIMessage[]): string {
 function hasPendingClientToolOutputOnly(messages: UIMessage[]): boolean {
   const last = messages.at(-1);
   if (!last || last.role !== "assistant") return false;
-  return (last.parts ?? []).some(
+  const parts = last.parts ?? [];
+  const lastStepStartIdx = parts.reduce(
+    (idx, part, i) => (part.type === "step-start" ? i : idx),
+    -1
+  );
+  const lastStepParts = parts.slice(lastStepStartIdx + 1);
+  return lastStepParts.some(
     (part) =>
       typeof part.type === "string" &&
       part.type.startsWith("tool-") &&
       "state" in part &&
-      part.state === "output-available"
+      (part.state === "output-available" || part.state === "output-error")
   );
 }
 
@@ -61,12 +67,38 @@ function createStaticTextStreamResponse(
   const stream = createUIMessageStream({
     execute: ({ writer }) => {
       const partId = crypto.randomUUID();
+      writer.write({ type: "start-step" });
       writer.write({ type: "text-start", id: partId });
       writer.write({ type: "text-delta", id: partId, delta: text });
       writer.write({ type: "text-end", id: partId });
+      writer.write({ type: "finish-step" });
     },
   });
   return createUIMessageStreamResponse({ stream, headers });
+}
+
+function createLocalToolCallStreamResponse(
+  calls: Array<{ toolName: string; input: Record<string, unknown> }>,
+  headers: Record<string, string>
+): Response {
+  const stream = createUIMessageStream({
+    execute: ({ writer }) => {
+      writer.write({ type: "start-step" });
+      for (const call of calls) {
+        writer.write({
+          type: "tool-input-available",
+          toolCallId: `local_${crypto.randomUUID().slice(0, 8)}`,
+          toolName: call.toolName,
+          input: call.input,
+        });
+      }
+      writer.write({ type: "finish-step" });
+    },
+  });
+  return createUIMessageStreamResponse({
+    stream,
+    headers: { ...headers, "X-Coqui-Mode": "local-fallback" },
+  });
 }
 
 function detectLocalDemoProject(userText: string): V1ProjectId | null {
@@ -81,8 +113,8 @@ function detectLocalDemoProject(userText: string): V1ProjectId | null {
 
 /**
  * Offline local-dev fallback response when `wrangler dev --local` has no remote Cloudflare AI session.
- * Emits real AI SDK UI Message Stream chunks (including typed client tool calls) so the full
- * browser canvas bridge can be validated locally before configuring Cloudflare AI Gateway secrets.
+ * Emits real AI SDK UI Message Stream chunks (including typed client tool calls and step boundaries)
+ * so the full browser canvas bridge can be validated locally before configuring Cloudflare AI Gateway secrets.
  */
 function createOfflineLocalFallbackResponse(
   userText: string,
@@ -103,69 +135,33 @@ function createOfflineLocalFallbackResponse(
     });
   }
 
-  if (/\b(list|layers)\b/.test(t) && /\b(switch|view|open|show)\b/.test(t)) {
-    const stream = createUIMessageStream({
-      execute: ({ writer }) => {
-        const callId = `local_${crypto.randomUUID().slice(0, 8)}`;
-        writer.write({
-          type: "tool-input-available",
-          toolCallId: callId,
-          toolName: "switch_view",
-          input: { view: "list" },
-        });
-      },
-    });
-    return createUIMessageStreamResponse({
-      stream,
-      headers: { ...headers, "X-Coqui-Mode": "local-fallback" },
-    });
-  }
-
-  if (/\bcanvas\b/.test(t) && /\b(switch|view|back|return|show)\b/.test(t)) {
-    const stream = createUIMessageStream({
-      execute: ({ writer }) => {
-        const callId = `local_${crypto.randomUUID().slice(0, 8)}`;
-        writer.write({
-          type: "tool-input-available",
-          toolCallId: callId,
-          toolName: "switch_view",
-          input: { view: "canvas" },
-        });
-      },
-    });
-    return createUIMessageStreamResponse({
-      stream,
-      headers: { ...headers, "X-Coqui-Mode": "local-fallback" },
-    });
-  }
-
   if (matchedProject) {
     const study = getCaseStudyById(matchedProject);
+    if (/\bcanvas\b/.test(t) && study) {
+      return createLocalToolCallStreamResponse(
+        [
+          { toolName: "switch_view", input: { view: "canvas" } },
+          { toolName: "select_project", input: { projectId: matchedProject } },
+          {
+            toolName: "focus_canvas_node",
+            input: { nodeId: matchedProject, zoom: 1.15 },
+          },
+        ],
+        headers
+      );
+    }
+
     const shouldInspect = /\b(open|inspect|show|demo|case study|jump|go to)\b/.test(t);
     if (shouldInspect && study) {
-      const stream = createUIMessageStream({
-        execute: ({ writer }) => {
-          const selectId = `local_${crypto.randomUUID().slice(0, 8)}`;
-          const openId = `local_${crypto.randomUUID().slice(0, 8)}`;
-          writer.write({
-            type: "tool-input-available",
-            toolCallId: selectId,
-            toolName: "select_project",
-            input: { projectId: matchedProject },
-          });
-          writer.write({
-            type: "tool-input-available",
-            toolCallId: openId,
-            toolName: "open_inspector",
-            input: { projectId: matchedProject },
-          });
-        },
-      });
-      return createUIMessageStreamResponse({
-        stream,
-        headers: { ...headers, "X-Coqui-Mode": "local-fallback" },
-      });
+      return createLocalToolCallStreamResponse(
+        [
+          { toolName: "select_project", input: { projectId: matchedProject } },
+          { toolName: "open_inspector", input: { projectId: matchedProject } },
+        ],
+        headers
+      );
     }
+
     if (study) {
       const metrics = study.metrics.map((m) => `${m.value} ${m.label}`).join(" · ");
       return createStaticTextStreamResponse(
@@ -173,6 +169,20 @@ function createOfflineLocalFallbackResponse(
         { ...headers, "X-Coqui-Mode": "local-fallback" }
       );
     }
+  }
+
+  if (/\b(list|layers)\b/.test(t) && /\b(switch|view|open|show)\b/.test(t)) {
+    return createLocalToolCallStreamResponse(
+      [{ toolName: "switch_view", input: { view: "list" } }],
+      headers
+    );
+  }
+
+  if (/\bcanvas\b/.test(t) && /\b(switch|view|back|return|show)\b/.test(t)) {
+    return createLocalToolCallStreamResponse(
+      [{ toolName: "switch_view", input: { view: "canvas" } }],
+      headers
+    );
   }
 
   if (/\b(contact|email|linkedin|hire|reach)\b/.test(t)) {
