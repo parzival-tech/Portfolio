@@ -1,5 +1,10 @@
+/// <reference path="../worker-configuration.d.ts" />
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { getProjectSummaries } from "@open-studio/portfolio-schema";
+import { publicReadCors } from "./middleware/origin.ts";
+import { rateLimitMiddleware } from "./middleware/rate-limit.ts";
+import { discoveryRoutes } from "./routes/discovery.ts";
+import { portfolioRoutes } from "./routes/portfolio.ts";
 
 const HealthResponseSchema = z
   .object({
@@ -26,18 +31,46 @@ const healthRoute = createRoute({
   },
 });
 
-const app = new OpenAPIHono<{ Bindings: Env }>()
-  .onError((err, c) => {
-    console.error(
-      JSON.stringify({
-        event: "api_unhandled_error",
-        path: c.req.path,
-        method: c.req.method,
-        message: err instanceof Error ? err.message : String(err),
-      })
-    );
-    return c.json({ error: "Internal server error" }, 500);
-  })
+const baseApp = new OpenAPIHono<{ Bindings: ApiEnv }>();
+
+baseApp.onError((err, c) => {
+  console.error(
+    JSON.stringify({
+      event: "api_unhandled_error",
+      path: c.req.path,
+      method: c.req.method,
+      message: err instanceof Error ? err.message : String(err),
+    })
+  );
+  return c.json({ error: "Internal server error" }, 500);
+});
+
+baseApp.use("/api/projects", publicReadCors);
+baseApp.use("/api/projects/*", publicReadCors);
+baseApp.use("/api/archive", publicReadCors);
+baseApp.use("/api/profile", publicReadCors);
+baseApp.use("/openapi.json", publicReadCors);
+baseApp.use("/llms.txt", publicReadCors);
+baseApp.use("/llms-full.txt", publicReadCors);
+
+baseApp.use(
+  "/api/projects",
+  rateLimitMiddleware("API_RATE_LIMITER", { bucket: "api" })
+);
+baseApp.use(
+  "/api/projects/*",
+  rateLimitMiddleware("API_RATE_LIMITER", { bucket: "api" })
+);
+baseApp.use(
+  "/api/archive",
+  rateLimitMiddleware("API_RATE_LIMITER", { bucket: "api" })
+);
+baseApp.use(
+  "/api/profile",
+  rateLimitMiddleware("API_RATE_LIMITER", { bucket: "api" })
+);
+
+const app = baseApp
   .openapi(healthRoute, (c) => {
     const publishedProjects = getProjectSummaries().length;
     return c.json(
@@ -48,7 +81,26 @@ const app = new OpenAPIHono<{ Bindings: Env }>()
       },
       200
     );
-  });
+  })
+  .route("/api", portfolioRoutes)
+  .route("/", discoveryRoutes);
+
+baseApp.doc("/openapi.json", (c) => {
+  const apiUrl = (c.env?.API_URL?.trim() || "http://localhost:8787").replace(
+    /\/+$/,
+    ""
+  );
+  return {
+    openapi: "3.0.0",
+    info: {
+      title: "Open Studio API",
+      version: "1.0.0",
+      description:
+        "Typed portfolio data, machine discovery, Coquí chat, and Remote MCP API for Jaran Arroyo's Open Studio.",
+    },
+    servers: [{ url: apiUrl }],
+  };
+});
 
 export type AppType = typeof app;
 export default app;

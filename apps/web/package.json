@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "wrangler dev --config dist/server/wrangler.json --port 3000",
     "deploy": "vinext-cloudflare deploy --config dist/server/wrangler.json",
-    "types:cf": "wrangler types",
+    "types:cf": "wrangler types --env-interface WebEnv --strict-vars=false",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
