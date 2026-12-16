@@ -41,7 +41,7 @@ export function renderLlmsTxt(options: {
     `- [OpenAPI 3.0 Spec](${apiUrl}/openapi.json): Machine-readable REST schema for projects, profile, and archive endpoints.`,
     `- [REST Projects Index](${apiUrl}/api/projects): JSON list of published Open Studio projects.`,
     `- [REST Profile](${apiUrl}/api/profile): JSON bio, experience, education, and stack.`,
-    `- [Remote MCP Server](${apiUrl}/mcp): Stateless Streamable HTTP Model Context Protocol server exposing \`list_projects\`, \`get_project_case_study\`, and \`search_work_archive\`.`,
+    `- [Remote MCP Server](${apiUrl}/mcp): Stateless Streamable HTTP Model Context Protocol server exposing \`list_projects\`, \`get_project_case_study\`, \`search_work_archive\`, and \`get_profile\`.`,
     "",
     "## Client Note",
     "",

@@ -5,6 +5,7 @@ import { publicReadCors, strictOriginMiddleware } from "./middleware/origin.ts";
 import { rateLimitMiddleware } from "./middleware/rate-limit.ts";
 import { chatRoutes } from "./routes/chat.ts";
 import { discoveryRoutes } from "./routes/discovery.ts";
+import { mcpRoutes } from "./routes/mcp.ts";
 import { portfolioRoutes } from "./routes/portfolio.ts";
 
 const HealthResponseSchema = z
@@ -75,6 +76,10 @@ baseApp.use(
   "/api/chat",
   rateLimitMiddleware("CHAT_RATE_LIMITER", { bucket: "chat" })
 );
+baseApp.use(
+  "/mcp",
+  rateLimitMiddleware("API_RATE_LIMITER", { bucket: "mcp" })
+);
 
 const app = baseApp
   .openapi(healthRoute, (c) => {
@@ -90,6 +95,7 @@ const app = baseApp
   })
   .route("/api", portfolioRoutes)
   .route("/api", chatRoutes)
+  .route("/", mcpRoutes)
   .route("/", discoveryRoutes);
 
 baseApp.doc("/openapi.json", (c) => {

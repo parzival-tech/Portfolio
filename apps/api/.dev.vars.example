@@ -1,0 +1,11 @@
+# Local Wrangler overrides for `apps/api` (`cp .dev.vars.example .dev.vars`).
+# Never commit `.dev.vars` or real API keys.
+#
+# Production LLM provider keys (Google AI Studio / Gemini) are stored as BYOK
+# inside Cloudflare AI Gateway (`open-studio-gw`) — no Gemini API key lives in Worker env.
+
+AI_GATEWAY_ID=open-studio-gw
+SITE_URL=http://localhost:3000
+API_URL=http://localhost:8787
+ALLOWED_ORIGINS=http://localhost:3000
+ALLOWED_HOSTNAMES=localhost,127.0.0.1
