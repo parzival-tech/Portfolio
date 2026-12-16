@@ -1,8 +1,9 @@
 /// <reference path="../worker-configuration.d.ts" />
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { getProjectSummaries } from "@open-studio/portfolio-schema";
-import { publicReadCors } from "./middleware/origin.ts";
+import { publicReadCors, strictOriginMiddleware } from "./middleware/origin.ts";
 import { rateLimitMiddleware } from "./middleware/rate-limit.ts";
+import { chatRoutes } from "./routes/chat.ts";
 import { discoveryRoutes } from "./routes/discovery.ts";
 import { portfolioRoutes } from "./routes/portfolio.ts";
 
@@ -49,6 +50,7 @@ baseApp.use("/api/projects", publicReadCors);
 baseApp.use("/api/projects/*", publicReadCors);
 baseApp.use("/api/archive", publicReadCors);
 baseApp.use("/api/profile", publicReadCors);
+baseApp.use("/api/chat", strictOriginMiddleware);
 baseApp.use("/openapi.json", publicReadCors);
 baseApp.use("/llms.txt", publicReadCors);
 baseApp.use("/llms-full.txt", publicReadCors);
@@ -69,6 +71,10 @@ baseApp.use(
   "/api/profile",
   rateLimitMiddleware("API_RATE_LIMITER", { bucket: "api" })
 );
+baseApp.use(
+  "/api/chat",
+  rateLimitMiddleware("CHAT_RATE_LIMITER", { bucket: "chat" })
+);
 
 const app = baseApp
   .openapi(healthRoute, (c) => {
@@ -83,6 +89,7 @@ const app = baseApp
     );
   })
   .route("/api", portfolioRoutes)
+  .route("/api", chatRoutes)
   .route("/", discoveryRoutes);
 
 baseApp.doc("/openapi.json", (c) => {
