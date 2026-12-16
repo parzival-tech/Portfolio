@@ -23,7 +23,7 @@ const SUGGESTED_QUESTIONS = [
   "What did Jaran build at Google?",
   "Show me Yunque on the canvas",
   "How does Arecibo check SQL queries?",
-  "Switch to the Layers list",
+  "How can I reach him?",
 ] as const;
 
 const CANVAS_TOOL_SET = new Set<string>([
@@ -40,6 +40,7 @@ export function CoquiChat({
   controller,
   hopTrigger,
   showGreetingSurface = true,
+  dockPosition = "bottom-right",
   onJumpToProject,
 }: {
   isOpen: boolean;
@@ -48,6 +49,7 @@ export function CoquiChat({
   controller: CanvasController;
   hopTrigger: number;
   showGreetingSurface?: boolean;
+  dockPosition?: "bottom-right" | "layers-center";
   onJumpToProject: (projectId: V1ProjectId) => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -62,7 +64,6 @@ export function CoquiChat({
   const controllerRef = useRef(controller);
   controllerRef.current = controller;
 
-  // Preserve message draft across refresh per DESIGN.md
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(DRAFT_STORAGE_KEY);
@@ -94,7 +95,6 @@ export function CoquiChat({
       transport,
       sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
       onToolCall({ toolCall }) {
-        // Strict narrowing per AI SDK v7 spec before executing client-side canvas tools.
         if (toolCall.dynamic) return;
         if (!CANVAS_TOOL_SET.has(toolCall.toolName)) return;
 
@@ -103,7 +103,6 @@ export function CoquiChat({
             toolCall.toolName as CanvasToolName,
             toolCall.input
           );
-          // Call without `await` to avoid deadlocking the UI message stream.
           void addToolOutput({
             tool: toolCall.toolName,
             toolCallId: toolCall.toolCallId,
@@ -150,21 +149,23 @@ export function CoquiChat({
         ? "replying"
         : "idle";
 
+  const dockClassName =
+    !isOpen && dockPosition === "layers-center"
+      ? "fixed right-4 bottom-3 z-30 flex flex-col items-end sm:bottom-4 lg:right-[calc(max(2rem,50vw-670px)+468px)]"
+      : "fixed right-4 bottom-4 z-30 flex flex-col items-end sm:right-6 sm:bottom-6";
+
   return (
-    <div
-      data-canvas-ui="true"
-      className="fixed right-4 bottom-4 z-30 flex flex-col items-end sm:right-6 sm:bottom-6"
-    >
+    <div data-canvas-ui="true" className={dockClassName}>
       {!isOpen ? (
-        <div className="flex items-end gap-3">
-          {/* First-hello greeting bubbles (tTgA4) — shown cleanly beside Coquí on initial Canvas only */}
+        <div className="flex items-end gap-3.5">
+          {/* First-hello greeting bubbles (jcgJn in tTgA4) */}
           {showGreeting && showGreetingSurface && (
-            <div className="hidden max-w-[260px] flex-col items-end gap-1.5 pb-1 sm:flex">
-              <div className="flex items-start gap-1.5">
+            <div className="hidden max-w-[320px] flex-col items-end gap-2 pb-2 sm:flex">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => onOpenChange(true)}
-                  className="cursor-pointer rounded-2xl border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-3.5 py-2 text-left text-xs font-medium text-[var(--studio-colors-ink)] shadow-md transition-transform hover:-translate-y-0.5"
+                  className="cursor-pointer rounded-[18px] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--studio-colors-ink)] shadow-[0_6px_22px_rgba(24,25,31,0.08)] transition-transform hover:-translate-y-0.5"
                 >
                   Hi, I’m Coquí, Jaran’s AI guide.
                 </button>
@@ -180,14 +181,14 @@ export function CoquiChat({
               <button
                 type="button"
                 onClick={() => onOpenChange(true)}
-                className="cursor-pointer rounded-2xl border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-3.5 py-2 text-left text-xs font-medium text-[var(--studio-colors-ink)] shadow-md transition-transform hover:-translate-y-0.5"
+                className="cursor-pointer rounded-[18px] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--studio-colors-ink)] shadow-[0_6px_22px_rgba(24,25,31,0.08)] transition-transform hover:-translate-y-0.5"
               >
                 What would you like to know about Jaran or his work?
               </button>
             </div>
           )}
 
-          {/* Coquí frog + Ask Coquí button */}
+          {/* Coquí frog + solid crisp charcoal Ask Coquí pill (Bg5xU) */}
           <button
             type="button"
             onClick={() => onOpenChange(true)}
@@ -196,25 +197,35 @@ export function CoquiChat({
             aria-label="Open Coquí AI portfolio guide"
             className="group relative flex min-h-[44px] cursor-pointer flex-col items-center focus-visible:rounded-2xl"
           >
+            {/* Subtle green halftone dot halo behind frog feet matching Bg5xU */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-1 h-9 w-24 rounded-full bg-[var(--studio-colors-yunque)]/45 blur-md sm:h-10 sm:w-28"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle, rgba(114, 185, 58, 0.38) 1.3px, transparent 1.3px)",
+                backgroundSize: "7px 7px",
+                maskImage:
+                  "radial-gradient(ellipse at center, black 35%, transparent 72%)",
+                WebkitMaskImage:
+                  "radial-gradient(ellipse at center, black 35%, transparent 72%)",
+              }}
+              className="pointer-events-none absolute -inset-x-4 bottom-2 h-16"
             />
-            <span className="sm:hidden">
+            <span className="relative z-10 sm:hidden">
               <CoquiActor
-                size={68}
+                size={76}
                 activity={coquiActivity}
                 hopTrigger={hopTrigger}
               />
             </span>
-            <span className="hidden sm:inline-flex">
+            <span className="relative z-10 hidden sm:inline-flex">
               <CoquiActor
-                size={88}
+                size={96}
                 activity={coquiActivity}
                 hopTrigger={hopTrigger}
               />
             </span>
-            <span className="-mt-2 inline-flex min-h-[36px] items-center rounded-full bg-[var(--studio-colors-tools)] px-3.5 text-xs font-semibold text-white shadow-md transition-transform group-active:scale-[0.97] sm:min-h-[38px] sm:px-4">
+            <span className="relative z-20 -mt-2 inline-flex min-h-[38px] items-center rounded-full bg-[#18191F] px-5 text-[13px] font-semibold text-white shadow-[0_6px_18px_rgba(24,25,31,0.22)] transition-transform group-hover:scale-[1.02] group-active:scale-[0.97]">
               Ask Coquí
             </span>
           </button>
@@ -223,14 +234,14 @@ export function CoquiChat({
         <section
           aria-label="Coquí AI guide conversation"
           data-canvas-scroll-lock="true"
-          className="flex max-h-[min(78svh,640px)] w-[min(calc(100vw-24px),390px)] flex-col overflow-hidden rounded-[var(--studio-rounded-panel)] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] shadow-[0_20px_50px_rgba(24,25,31,0.18)]"
+          className="flex max-h-[min(82svh,680px)] w-[min(calc(100vw-24px),410px)] flex-col overflow-hidden rounded-[var(--studio-rounded-panel)] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] shadow-[0_22px_54px_rgba(24,25,31,0.16)]"
         >
-          {/* Conversation header (ZB9IF) */}
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--studio-colors-line-panel)] px-4 py-3">
+          {/* Conversation header (K7yIP / ZB9IF) */}
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--studio-colors-line-panel)] px-5 py-3.5">
             <div className="flex items-center gap-3">
               <CoquiActor size={52} activity={coquiActivity} />
               <div>
-                <h2 className="m-0 text-base font-bold text-[var(--studio-colors-ink)]">
+                <h2 className="m-0 text-lg font-bold tracking-tight text-[var(--studio-colors-ink)]">
                   Coquí
                 </h2>
                 <p className="m-0 text-xs text-[var(--studio-colors-ink-secondary)]">
@@ -242,38 +253,43 @@ export function CoquiChat({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="min-h-[44px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-4 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
+              className="min-h-[40px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-4 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
             >
               Hide
             </button>
           </div>
 
           {/* Messages scroll area */}
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {/* Initial greeting */}
-            <div className="space-y-1.5">
-              <div className="inline-block max-w-[85%] rounded-2xl bg-[var(--studio-colors-surface-inset)] px-3.5 py-2.5 text-sm text-[var(--studio-colors-ink)]">
+          <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            {/* Initial Coquí greeting */}
+            <div className="flex flex-col items-start gap-2">
+              <div className="max-w-[85%] rounded-[18px] bg-[var(--studio-colors-control-track)] px-4 py-2.5 text-[14px] text-[var(--studio-colors-ink)]">
                 Hi, I’m Coquí, Jaran’s AI guide.
               </div>
-              <div className="inline-block max-w-[88%] rounded-2xl bg-[var(--studio-colors-surface-inset)] px-3.5 py-2.5 text-sm text-[var(--studio-colors-ink)]">
+              <div className="max-w-[88%] rounded-[18px] bg-[var(--studio-colors-control-track)] px-4 py-2.5 text-[14px] text-[var(--studio-colors-ink)]">
                 What would you like to know about Jaran or his work?
               </div>
             </div>
 
-            {/* Suggested starter questions before first visitor message */}
+            {/* Right-aligned light-blue suggested question pills (K7yIP / npBbM) */}
             {messages.length === 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {SUGGESTED_QUESTIONS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => void submitQuestion(q)}
-                    className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-3 py-2 text-left text-xs font-medium text-[var(--studio-colors-ink)] transition-colors hover:border-[var(--studio-colors-selection)] hover:bg-[var(--studio-colors-action-quiet)]"
-                  >
-                    {q}
-                  </button>
-                ))}
+              <div className="pt-5">
+                <div className="mb-2.5 text-xs font-medium text-[var(--studio-colors-ink-muted)]">
+                  Try a question
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  {SUGGESTED_QUESTIONS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => void submitQuestion(q)}
+                      className="min-h-[44px] cursor-pointer rounded-full border border-[#D4E2FF] bg-[var(--studio-colors-action-quiet)] px-4 py-2 text-right text-[13.5px] font-semibold text-[var(--studio-colors-selection)] transition-colors hover:bg-[var(--studio-colors-selection-row)]"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -293,10 +309,10 @@ export function CoquiChat({
                       return (
                         <div
                           key={`${message.id}-text-${idx}`}
-                          className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                          className={`max-w-[88%] whitespace-pre-wrap rounded-[18px] px-4 py-2.5 text-[14px] leading-relaxed ${
                             isUser
                               ? "bg-[var(--studio-colors-selection)] text-white"
-                              : "bg-[var(--studio-colors-surface-inset)] text-[var(--studio-colors-ink)]"
+                              : "bg-[var(--studio-colors-control-track)] text-[var(--studio-colors-ink)]"
                           }`}
                         >
                           {part.text}
@@ -304,7 +320,7 @@ export function CoquiChat({
                       );
                     }
 
-                    // Render colored Canvas Link cards for canvas tool calls (ZB9IF)
+                    // Render colored Canvas Link cards matching ZB9IF
                     if (
                       typeof part.type === "string" &&
                       part.type.startsWith("tool-") &&
@@ -331,18 +347,18 @@ export function CoquiChat({
                               backgroundColor:
                                 STUDIO_ACCENT_CSS_VAR[study.accentToken],
                             }}
-                            className="w-full rounded-2xl border border-black/10 p-3.5"
+                            className="w-full rounded-[18px] p-4"
                           >
-                            <div className="text-sm font-bold text-[var(--studio-colors-ink)]">
+                            <div className="text-base font-semibold tracking-tight text-[var(--studio-colors-ink)]">
                               {study.title}
                             </div>
-                            <p className="mt-0.5 text-xs text-[var(--studio-colors-ink-secondary)]">
+                            <p className="mt-0.5 text-xs text-[var(--studio-colors-ink)]/85">
                               {study.oneLiner}
                             </p>
                             <button
                               type="button"
                               onClick={() => onJumpToProject(pid)}
-                              className="mt-2.5 min-h-[40px] cursor-pointer rounded-full bg-[var(--studio-colors-tools)] px-4 text-xs font-semibold text-white"
+                              className="mt-3 min-h-[40px] cursor-pointer rounded-full bg-[#18191F] px-5 text-xs font-semibold text-white transition-transform active:scale-[0.97]"
                             >
                               Show me on the canvas
                             </button>
@@ -350,13 +366,18 @@ export function CoquiChat({
                         );
                       }
 
-                      if (part.type === "tool-switch_view" && typeof inputObj.view === "string") {
+                      if (
+                        part.type === "tool-switch_view" &&
+                        typeof inputObj.view === "string"
+                      ) {
                         return (
                           <div
                             key={`${message.id}-tool-${idx}`}
-                            className="rounded-xl border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-action-quiet)] px-3 py-2 font-mono text-xs font-medium text-[var(--studio-colors-selection)]"
+                            className="rounded-xl border border-[#D4E2FF] bg-[var(--studio-colors-action-quiet)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--studio-colors-selection)]"
                           >
-                            Switched to {inputObj.view === "list" ? "Layers list" : "Canvas"} view
+                            Switched to{" "}
+                            {inputObj.view === "list" ? "Layers list" : "Canvas"}{" "}
+                            view
                           </div>
                         );
                       }
@@ -371,7 +392,7 @@ export function CoquiChat({
             {isPending && (
               <div
                 aria-live="polite"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[var(--studio-colors-surface-inset)] px-3.5 py-2 text-xs font-medium text-[var(--studio-colors-ink-secondary)]"
+                className="inline-flex items-center gap-2 rounded-[18px] bg-[var(--studio-colors-control-track)] px-4 py-2 text-xs font-medium text-[var(--studio-colors-ink-secondary)]"
               >
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--studio-colors-selection)]" />
                 Coquí is thinking…
@@ -382,7 +403,7 @@ export function CoquiChat({
             {(error || lastFailedPrompt) && (
               <div
                 role="status"
-                className="rounded-xl border border-[#E94F28]/30 bg-[#FFE8E2] p-3 text-xs text-[#B8240E]"
+                className="rounded-2xl border border-[#E94F28]/30 bg-[#FFE8E2] p-3 text-xs text-[#B8240E]"
               >
                 <p className="m-0 font-semibold">
                   Could not reach Coquí right now. Your question was preserved.
@@ -400,33 +421,35 @@ export function CoquiChat({
             <div ref={scrollEndRef} />
           </div>
 
-          {/* Composer (>= 1rem input text per Apple/Safari iOS zoom rule) */}
+          {/* Single unified pill composer matching K7yIP / ZB9IF / npBbM */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void submitQuestion(draft);
             }}
-            className="flex items-center gap-2 border-t border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] p-3"
+            className="p-4 pt-2"
           >
-            <label htmlFor="coqui-message-input" className="sr-only">
-              Message Coquí
-            </label>
-            <input
-              id="coqui-message-input"
-              type="text"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Message Coquí…"
-              autoComplete="off"
-              className="min-h-[44px] flex-1 rounded-full border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface-inset)] px-4 text-base text-[var(--studio-colors-ink)] placeholder:text-[var(--studio-colors-ink-muted)]"
-            />
-            <button
-              type="submit"
-              disabled={isPending || draft.trim().length === 0}
-              className="min-h-[44px] cursor-pointer rounded-full bg-[var(--studio-colors-selection)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--studio-colors-atomic-hover)] disabled:cursor-not-allowed disabled:bg-[var(--studio-colors-control-track)] disabled:text-[var(--studio-colors-ink-secondary)]"
-            >
-              Send
-            </button>
+            <div className="flex items-center gap-2 rounded-full border border-[var(--studio-colors-line-chrome)] bg-[var(--studio-colors-surface)] p-1.5 pl-4 focus-within:border-[var(--studio-colors-selection)]">
+              <label htmlFor="coqui-message-input" className="sr-only">
+                Message Coquí
+              </label>
+              <input
+                id="coqui-message-input"
+                type="text"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Message Coquí..."
+                autoComplete="off"
+                className="min-h-[40px] flex-1 border-0 bg-transparent text-base text-[var(--studio-colors-ink)] placeholder:text-[var(--studio-colors-ink-muted)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isPending || draft.trim().length === 0}
+                className="min-h-[44px] cursor-pointer rounded-full bg-[var(--studio-colors-selection)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--studio-colors-atomic-hover)] disabled:cursor-not-allowed disabled:bg-[var(--studio-colors-control-track)] disabled:text-[var(--studio-colors-ink-secondary)]"
+              >
+                Send
+              </button>
+            </div>
           </form>
         </section>
       )}
