@@ -285,7 +285,7 @@ export function OpenStudioShell({
             {section === "about" ? (
               <AboutView onSelectProject={handleOpenProject} />
             ) : openedStudy ? (
-              <div className="studio-dot-grid min-h-[calc(100svh-64px)] pb-32">
+              <div className="studio-dot-grid min-h-[calc(100svh-69px)] pb-32">
                 <ProjectDetailPanel
                   study={openedStudy}
                   standaloneHref={`/projects/${openedStudy.id}`}

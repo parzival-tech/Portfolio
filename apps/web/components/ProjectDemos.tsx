@@ -206,7 +206,7 @@ function YunqueSpiralNotebook({ study }: { study: ProjectCaseStudy }) {
                   <button
                     type="button"
                     onClick={() => setShowFixedGrid((v) => !v)}
-                    className="min-h-[36px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-3 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
+                    className="min-h-[44px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-4 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
                   >
                     {showFixedGrid ? "Show diff" : "Preview fix"}
                   </button>

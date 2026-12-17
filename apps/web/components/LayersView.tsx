@@ -96,7 +96,7 @@ function InspectorBody({
               <button
                 type="button"
                 onClick={onBackMobile}
-                className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-3.5 text-xs font-semibold text-[var(--studio-colors-ink)] shadow-xs"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-4 text-xs font-semibold text-[var(--studio-colors-ink)] shadow-xs"
               >
                 <span aria-hidden="true">‹</span>
                 <span>Layers</span>
@@ -283,7 +283,7 @@ export function LayersView({
   };
 
   return (
-    <div className="studio-dot-grid min-h-[calc(100svh-64px)] px-4 pt-6 pb-32 sm:px-8 lg:px-12 lg:pt-8">
+    <div className="studio-dot-grid min-h-[calc(100svh-69px)] px-4 pt-6 pb-32 sm:px-8 lg:px-12 lg:pt-8">
       <div className="mx-auto grid max-w-[1340px] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-12">
         {/* Left: Open borderless Figma Layers tree directly on dotted canvas (qEo1F / ggDVZ / E0lS40) */}
         <section
@@ -350,7 +350,7 @@ export function LayersView({
                       aria-expanded={isExpanded}
                       aria-label={`${isExpanded ? "Collapse" : "Expand"} ${project.title} details`}
                       onClick={() => toggleExpand(id)}
-                      className={`inline-flex h-[44px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors hover:bg-black/5 ${
+                      className={`inline-flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors hover:bg-black/5 ${
                         isSelected
                           ? "text-[var(--studio-colors-selection)]"
                           : "text-[var(--studio-colors-ink-secondary)]"
@@ -463,7 +463,7 @@ export function LayersView({
                           <button
                             type="button"
                             onClick={() => onOpenProject(id)}
-                            className="flex min-h-[38px] cursor-pointer items-center gap-3 text-left font-medium text-[var(--studio-colors-ink)] hover:text-[var(--studio-colors-selection)]"
+                            className="flex min-h-[44px] cursor-pointer items-center gap-3 text-left font-medium text-[var(--studio-colors-ink)] hover:text-[var(--studio-colors-selection)]"
                           >
                             <span
                               aria-hidden="true"
@@ -508,7 +508,7 @@ export function LayersView({
                         <div className="flex items-center justify-between gap-3 py-0.5">
                           <a
                             href={`/projects/${project.id}`}
-                            className="flex min-h-[38px] items-center gap-3 font-medium text-[var(--studio-colors-ink)] no-underline hover:text-[var(--studio-colors-selection)]"
+                            className="flex min-h-[44px] items-center gap-3 font-medium text-[var(--studio-colors-ink)] no-underline hover:text-[var(--studio-colors-selection)]"
                           >
                             <span
                               aria-hidden="true"

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCanvasController } from "../lib/canvas-actions.ts";
 import { buildPortfolioJsonLd } from "../lib/json-ld.ts";
+import { computeRestScale, stepZoomScale } from "../lib/use-canvas-camera.ts";
 import { registerOpenStudioWebMcp } from "../lib/webmcp.ts";
 
 describe("apps/web Phase 4: Unified Canvas Action Controller & WebMCP", () => {
@@ -128,5 +129,24 @@ describe("apps/web Phase 4: Unified Canvas Action Controller & WebMCP", () => {
     expect(types).toContain("WebSite");
     expect(types).toContain("WebAPI");
     expect(types.filter((t) => t === "CreativeWork")).toHaveLength(5);
+  });
+
+  it("computes resting desktop canvas scale cleanly and clamps rapid zoom steps", () => {
+    expect(computeRestScale(1520, 806)).toBe(1);
+    expect(computeRestScale(1280, 731)).toBe(0.85);
+    expect(computeRestScale(1024, 700)).toBe(0.72);
+    expect(computeRestScale(0, 0)).toBe(1);
+
+    let scale = 1;
+    for (let i = 0; i < 10; i += 1) {
+      scale = stepZoomScale(scale, 0.15);
+    }
+    expect(scale).toBe(2);
+
+    for (let i = 0; i < 15; i += 1) {
+      scale = stepZoomScale(scale, -0.15);
+    }
+    expect(scale).toBe(0.5);
+    expect(stepZoomScale(1, 0.15)).toBe(1.15);
   });
 });

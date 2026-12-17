@@ -57,6 +57,8 @@ export function CoquiChat({
   const [showGreeting, setShowGreeting] = useState(true);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const lastSubmittedPromptRef = useRef<string | null>(null);
+  const draftHydratedRef = useRef(false);
 
   const canvasStateRef = useRef(canvasState);
   canvasStateRef.current = canvasState;
@@ -74,6 +76,10 @@ export function CoquiChat({
   }, []);
 
   useEffect(() => {
+    if (!draftHydratedRef.current) {
+      draftHydratedRef.current = true;
+      return;
+    }
     try {
       sessionStorage.setItem(DRAFT_STORAGE_KEY, draft);
     } catch {
@@ -90,8 +96,15 @@ export function CoquiChat({
     []
   );
 
-  const { messages, sendMessage, addToolOutput, status, error, clearError } =
-    useChat({
+  const {
+    messages,
+    sendMessage,
+    regenerate,
+    addToolOutput,
+    status,
+    error,
+    clearError,
+  } = useChat({
       transport,
       sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
       onToolCall({ toolCall }) {
@@ -122,6 +135,17 @@ export function CoquiChat({
 
   const isPending = status === "submitted" || status === "streaming";
 
+  // AI SDK v7 `useChat` catches network errors internally into `error` instead of rejecting `sendMessage`.
+  useEffect(() => {
+    if (error && lastSubmittedPromptRef.current) {
+      const failed = lastSubmittedPromptRef.current;
+      setLastFailedPrompt(failed);
+      setDraft((current) => (current.trim().length === 0 ? failed : current));
+    } else if (status === "ready" && !error) {
+      lastSubmittedPromptRef.current = null;
+    }
+  }, [error, status]);
+
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, isPending, isOpen]);
@@ -129,15 +153,44 @@ export function CoquiChat({
   const submitQuestion = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isPending) return;
+    const shouldRegenerate =
+      Boolean(error || lastFailedPrompt) &&
+      lastFailedPrompt === trimmed &&
+      messages.at(-1)?.role === "user";
+    lastSubmittedPromptRef.current = trimmed;
     clearError();
     setLastFailedPrompt(null);
     setDraft("");
     setShowGreeting(false);
     try {
-      await sendMessage({ text: trimmed });
+      if (shouldRegenerate) {
+        await regenerate();
+      } else {
+        await sendMessage({ text: trimmed });
+      }
     } catch {
       setDraft(trimmed);
       setLastFailedPrompt(trimmed);
+    }
+  };
+
+  const retryLastQuestion = async () => {
+    const promptToRetry = (lastFailedPrompt ?? draft).trim();
+    if (!promptToRetry || isPending) return;
+    const hasTrailingUserMessage = messages.at(-1)?.role === "user";
+    lastSubmittedPromptRef.current = promptToRetry;
+    clearError();
+    setLastFailedPrompt(null);
+    setDraft("");
+    try {
+      if (hasTrailingUserMessage) {
+        await regenerate();
+      } else {
+        await sendMessage({ text: promptToRetry });
+      }
+    } catch {
+      setDraft(promptToRetry);
+      setLastFailedPrompt(promptToRetry);
     }
   };
 
@@ -165,7 +218,7 @@ export function CoquiChat({
                 <button
                   type="button"
                   onClick={() => onOpenChange(true)}
-                  className="cursor-pointer rounded-[18px] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--studio-colors-ink)] shadow-[0_6px_22px_rgba(24,25,31,0.08)] transition-transform hover:-translate-y-0.5"
+                  className="min-h-[44px] cursor-pointer rounded-[18px] border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] px-4 py-2.5 text-left text-[13.5px] font-medium text-[var(--studio-colors-ink)] shadow-[0_6px_22px_rgba(24,25,31,0.08)] transition-transform hover:-translate-y-0.5"
                 >
                   Hi, I’m Coquí, Jaran’s AI guide.
                 </button>
@@ -173,9 +226,14 @@ export function CoquiChat({
                   type="button"
                   onClick={() => setShowGreeting(false)}
                   aria-label="Dismiss Coquí greeting"
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] text-xs text-[var(--studio-colors-ink-secondary)] shadow-xs hover:text-[var(--studio-colors-ink)]"
+                  className="-m-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-[var(--studio-colors-ink-secondary)] hover:text-[var(--studio-colors-ink)]"
                 >
-                  ×
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--studio-colors-line-panel)] bg-[var(--studio-colors-surface)] shadow-xs"
+                  >
+                    ×
+                  </span>
                 </button>
               </div>
               <button
@@ -253,14 +311,14 @@ export function CoquiChat({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="min-h-[40px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-4 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
+              className="min-h-[44px] cursor-pointer rounded-full bg-[var(--studio-colors-surface-inset)] px-4 text-xs font-semibold text-[var(--studio-colors-ink)] hover:bg-[var(--studio-colors-control-track)]"
             >
               Hide
             </button>
           </div>
 
           {/* Messages scroll area */}
-          <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+          <div className="flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-5 py-4">
             {/* Initial Coquí greeting */}
             <div className="flex flex-col items-start gap-2">
               <div className="max-w-[85%] rounded-[18px] bg-[var(--studio-colors-control-track)] px-4 py-2.5 text-[14px] text-[var(--studio-colors-ink)]">
@@ -309,7 +367,7 @@ export function CoquiChat({
                       return (
                         <div
                           key={`${message.id}-text-${idx}`}
-                          className={`max-w-[88%] whitespace-pre-wrap rounded-[18px] px-4 py-2.5 text-[14px] leading-relaxed ${
+                          className={`min-w-0 max-w-[88%] whitespace-pre-wrap break-words rounded-[18px] px-4 py-2.5 text-[14px] leading-relaxed [overflow-wrap:anywhere] ${
                             isUser
                               ? "bg-[var(--studio-colors-selection)] text-white"
                               : "bg-[var(--studio-colors-control-track)] text-[var(--studio-colors-ink)]"
@@ -358,7 +416,7 @@ export function CoquiChat({
                             <button
                               type="button"
                               onClick={() => onJumpToProject(pid)}
-                              className="mt-3 min-h-[40px] cursor-pointer rounded-full bg-[#18191F] px-5 text-xs font-semibold text-white transition-transform active:scale-[0.97]"
+                              className="mt-3 min-h-[44px] cursor-pointer rounded-full bg-[#18191F] px-5 text-xs font-semibold text-white transition-transform active:scale-[0.97]"
                             >
                               Show me on the canvas
                             </button>
@@ -410,8 +468,8 @@ export function CoquiChat({
                 </p>
                 <button
                   type="button"
-                  onClick={() => void submitQuestion(lastFailedPrompt ?? draft)}
-                  className="mt-2 min-h-[36px] cursor-pointer rounded-full bg-[#B8240E] px-3 text-xs font-semibold text-white"
+                  onClick={() => void retryLastQuestion()}
+                  className="mt-2 min-h-[44px] cursor-pointer rounded-full bg-[#B8240E] px-4 text-xs font-semibold text-white"
                 >
                   Retry
                 </button>
@@ -440,7 +498,7 @@ export function CoquiChat({
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Message Coquí..."
                 autoComplete="off"
-                className="min-h-[40px] flex-1 border-0 bg-transparent text-base text-[var(--studio-colors-ink)] placeholder:text-[var(--studio-colors-ink-muted)] focus:outline-none"
+                className="min-h-[40px] min-w-0 flex-1 border-0 bg-transparent text-base text-[var(--studio-colors-ink)] placeholder:text-[var(--studio-colors-ink-muted)] focus:outline-none"
               />
               <button
                 type="submit"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface CameraTransform {
   x: number;
@@ -8,14 +8,42 @@ export interface CameraTransform {
   scale: number;
 }
 
-const MIN_SCALE = 0.5;
-const MAX_SCALE = 2.0;
-const EDGE_LIMIT_X = 920;
-const EDGE_LIMIT_Y = 620;
-const EDGE_RESISTANCE = 0.2;
+export const CAMERA_LIMITS = {
+  minScale: 0.5,
+  maxScale: 2.0,
+  edgeX: 920,
+  edgeY: 620,
+  edgeResistance: 0.2,
+  minRestScale: 0.72,
+} as const;
+
+const MIN_SCALE = CAMERA_LIMITS.minScale;
+const MAX_SCALE = CAMERA_LIMITS.maxScale;
+const EDGE_LIMIT_X = CAMERA_LIMITS.edgeX;
+const EDGE_LIMIT_Y = CAMERA_LIMITS.edgeY;
+const EDGE_RESISTANCE = CAMERA_LIMITS.edgeResistance;
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Computes the resting desktop canvas scale so standard laptop viewports
+ * (e.g. 1280×800) frame Yunque, Ceiba, Arecibo, and Morro without clipping,
+ * while 1520×875+ artboards stay at an exact 100% scale.
+ */
+export function computeRestScale(width: number, height: number): number {
+  if (width <= 0 || height <= 0) return 1;
+  if (width >= 1460 && height >= 790) return 1;
+  const raw = Math.min(width / 1500, height / 800);
+  return Math.round(clamp(raw, CAMERA_LIMITS.minRestScale, 1) * 100) / 100;
+}
+
+export function stepZoomScale(currentScale: number, delta: number): number {
+  return clamp(Math.round((currentScale + delta) * 100) / 100, MIN_SCALE, MAX_SCALE);
 }
 
 function applyEdgeResistance(value: number, limit: number): number {
@@ -37,7 +65,13 @@ export function useCanvasCamera(options?: {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const worldRef = useRef<HTMLDivElement | null>(null);
   const transformRef = useRef<CameraTransform>({ x: 0, y: 0, scale: 1 });
+  const targetTransformRef = useRef<CameraTransform>({ x: 0, y: 0, scale: 1 });
   const rafRef = useRef<number | null>(null);
+  const hasFittedRef = useRef(false);
+  const onPanCommitRef = useRef(options?.onPanCommit);
+  onPanCommitRef.current = options?.onPanCommit;
+  const reducedMotionRef = useRef(Boolean(options?.reducedMotion));
+  reducedMotionRef.current = Boolean(options?.reducedMotion);
   const activePointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const panStartRef = useRef<{
     pointerX: number;
@@ -58,16 +92,28 @@ export function useCanvasCamera(options?: {
 
   const applyTransformDom = useCallback((next: CameraTransform) => {
     transformRef.current = next;
+    if (rafRef.current === null) {
+      targetTransformRef.current = next;
+    }
     const world = worldRef.current;
     if (world) {
       world.style.transform = `translate3d(${next.x.toFixed(2)}px, ${next.y.toFixed(2)}px, 0) scale(${next.scale.toFixed(4)})`;
     }
   }, []);
 
+  const getRestScale = useCallback(() => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!rect) return 1;
+    return computeRestScale(rect.width, rect.height);
+  }, []);
+
+  const getScale = useCallback(() => transformRef.current.scale, []);
+
   const cancelAnimation = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+      targetTransformRef.current = { ...transformRef.current };
     }
   }, []);
 
@@ -79,8 +125,9 @@ export function useCanvasCamera(options?: {
         y: clamp(target.y, -EDGE_LIMIT_Y, EDGE_LIMIT_Y),
         scale: clamp(target.scale, MIN_SCALE, MAX_SCALE),
       };
+      targetTransformRef.current = clampedTarget;
 
-      if (options?.reducedMotion || durationMs <= 0) {
+      if (reducedMotionRef.current || durationMs <= 0) {
         applyTransformDom(clampedTarget);
         setZoomPercent(Math.round(clampedTarget.scale * 100));
         return clampedTarget.scale;
@@ -103,6 +150,7 @@ export function useCanvasCamera(options?: {
           rafRef.current = requestAnimationFrame(step);
         } else {
           rafRef.current = null;
+          applyTransformDom(clampedTarget);
           setZoomPercent(Math.round(clampedTarget.scale * 100));
         }
       };
@@ -111,26 +159,22 @@ export function useCanvasCamera(options?: {
       setZoomPercent(Math.round(clampedTarget.scale * 100));
       return clampedTarget.scale;
     },
-    [applyTransformDom, cancelAnimation, options?.reducedMotion]
+    [applyTransformDom, cancelAnimation]
   );
 
   const zoomBy = useCallback(
     (delta: number) => {
-      const current = transformRef.current;
-      const nextScale = clamp(
-        Math.round((current.scale + delta) * 100) / 100,
-        MIN_SCALE,
-        MAX_SCALE
-      );
-      return animateTo({ ...current, scale: nextScale }, 220);
+      const queued = targetTransformRef.current;
+      const nextScale = stepZoomScale(queued.scale, delta);
+      return animateTo({ ...queued, scale: nextScale }, 220);
     },
     [animateTo]
   );
 
   const recenter = useCallback(() => {
-    animateTo({ x: 0, y: 0, scale: 1 }, 360);
-    options?.onPanCommit?.(600);
-  }, [animateTo, options]);
+    animateTo({ x: 0, y: 0, scale: getRestScale() }, 360);
+    onPanCommitRef.current?.(600);
+  }, [animateTo, getRestScale]);
 
   const focusPoint = useCallback(
     (worldOffsetX: number, worldOffsetY: number, zoom = 1.12) => {
@@ -141,11 +185,39 @@ export function useCanvasCamera(options?: {
         scale: clampedScale,
       };
       const applied = animateTo(next, 420);
-      options?.onPanCommit?.(520);
+      onPanCommitRef.current?.(520);
       return applied;
     },
-    [animateTo, options]
+    [animateTo]
   );
+
+  // Fit the canvas once on first non-zero desktop viewport measurement
+  useIsomorphicLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || hasFittedRef.current) return;
+
+    const fitIfReady = () => {
+      if (hasFittedRef.current) return;
+      const rect = viewport.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      hasFittedRef.current = true;
+      const restScale = computeRestScale(rect.width, rect.height);
+      if (restScale !== 1) {
+        applyTransformDom({ x: 0, y: 0, scale: restScale });
+        setZoomPercent(Math.round(restScale * 100));
+      }
+    };
+
+    fitIfReady();
+    if (hasFittedRef.current || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(() => {
+      fitIfReady();
+      if (hasFittedRef.current) observer.disconnect();
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [applyTransformDom]);
 
   // Wheel zoom toward cursor / trackpad pan
   useEffect(() => {
@@ -163,7 +235,12 @@ export function useCanvasCamera(options?: {
       cancelAnimation();
 
       const current = transformRef.current;
-      if (event.ctrlKey || event.metaKey || Math.abs(event.deltaZ) > 0) {
+      const isZoomGesture =
+        event.ctrlKey ||
+        event.metaKey ||
+        Math.abs(event.deltaZ) > 0 ||
+        (Math.abs(event.deltaX) === 0 && Math.abs(event.deltaY) > 0);
+      if (isZoomGesture) {
         const rect = viewport.getBoundingClientRect();
         const cursorX = event.clientX - (rect.left + rect.width / 2);
         const cursorY = event.clientY - (rect.top + rect.height / 2);
@@ -199,7 +276,11 @@ export function useCanvasCamera(options?: {
       }
 
       cancelAnimation();
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore non-active synthetic pointer IDs.
+      }
       activePointers.current.set(event.pointerId, {
         x: event.clientX,
         y: event.clientY,
@@ -270,13 +351,31 @@ export function useCanvasCamera(options?: {
 
   const onPointerEnd = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // Ignore non-active synthetic pointer IDs.
       }
       activePointers.current.delete(event.pointerId);
 
       if (activePointers.current.size < 2) {
         pinchStartRef.current = null;
+      }
+      if (activePointers.current.size === 1) {
+        const remaining = Array.from(activePointers.current.values())[0];
+        if (remaining) {
+          panStartRef.current = {
+            pointerX: remaining.x,
+            pointerY: remaining.y,
+            originX: transformRef.current.x,
+            originY: transformRef.current.y,
+            movedPx: 0,
+          };
+          setIsPanning(true);
+        }
+        return;
       }
       if (activePointers.current.size === 0) {
         const moved = panStartRef.current?.movedPx ?? 0;
@@ -290,11 +389,11 @@ export function useCanvasCamera(options?: {
           animateTo({ ...current, x: clampedX, y: clampedY }, 220);
         }
         if (moved > 116) {
-          options?.onPanCommit?.(moved);
+          onPanCommitRef.current?.(moved);
         }
       }
     },
-    [animateTo, options]
+    [animateTo]
   );
 
   useEffect(() => () => cancelAnimation(), [cancelAnimation]);
@@ -304,6 +403,7 @@ export function useCanvasCamera(options?: {
     worldRef,
     zoomPercent,
     isPanning,
+    getScale,
     zoomBy,
     recenter,
     focusPoint,

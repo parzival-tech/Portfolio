@@ -58,7 +58,7 @@ export function AboutView({
   };
 
   return (
-    <div className="studio-dot-grid min-h-[calc(100svh-64px)] px-4 pt-8 pb-32 sm:px-8">
+    <div className="studio-dot-grid min-h-[calc(100svh-69px)] px-4 pt-8 pb-32 sm:px-8">
       <div className="mx-auto max-w-[1260px] space-y-7">
         {/* 1. Primary Hero Card matching gBXRV ("Full Canvas Studio · About Jaran") */}
         <section
@@ -115,7 +115,7 @@ export function AboutView({
                       type="button"
                       onClick={() => onSelectProject(cap.projectId)}
                       style={{ backgroundColor: cap.bg }}
-                      className="min-h-[38px] min-w-[96px] cursor-pointer rounded-full px-5 text-xs font-bold text-[var(--studio-colors-ink)] transition-transform hover:scale-[1.03] active:scale-[0.97]"
+                      className="min-h-[44px] min-w-[96px] cursor-pointer rounded-full px-5 text-xs font-bold text-[var(--studio-colors-ink)] transition-transform hover:scale-[1.03] active:scale-[0.97]"
                     >
                       {cap.label}
                     </button>
@@ -136,7 +136,7 @@ export function AboutView({
         >
           <a
             href={`mailto:${PORTFOLIO_PROFILE.contact.email}`}
-            className="text-2xl font-extrabold tracking-[-0.035em] text-white no-underline hover:underline sm:text-[42px]"
+            className="inline-flex min-h-[44px] items-center text-2xl font-extrabold tracking-[-0.035em] text-white no-underline hover:underline sm:text-[42px]"
           >
             {PORTFOLIO_PROFILE.contact.email}
           </a>
@@ -338,7 +338,7 @@ export function AboutView({
           <div className="mt-7 flex flex-wrap items-center justify-center gap-10 border-t border-[var(--studio-colors-line-panel)] pt-5 text-sm font-semibold">
             <a
               href={`mailto:${PORTFOLIO_PROFILE.contact.email}`}
-              className="text-[var(--studio-colors-selection)] no-underline hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[var(--studio-colors-selection)] no-underline hover:underline"
             >
               {PORTFOLIO_PROFILE.contact.email}
             </a>
@@ -346,7 +346,7 @@ export function AboutView({
               href={PORTFOLIO_PROFILE.contact.linkedinUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[var(--studio-colors-selection)] no-underline hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[var(--studio-colors-selection)] no-underline hover:underline"
             >
               linkedin.com/in/jaran-arroyo
             </a>

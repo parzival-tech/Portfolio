@@ -282,6 +282,7 @@ function DraggableCanvasCard({
   project,
   isSelected,
   offset,
+  getScale,
   onOffsetCommit,
   onSelect,
   onOpen,
@@ -290,6 +291,7 @@ function DraggableCanvasCard({
   project: ProjectCaseStudy;
   isSelected: boolean;
   offset: CardOffset;
+  getScale: () => number;
   onOffsetCommit: (id: V1ProjectId, next: CardOffset) => void;
   onSelect: (id: V1ProjectId) => void;
   onOpen: (id: V1ProjectId) => void;
@@ -311,7 +313,11 @@ function DraggableCanvasCard({
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest("button, a")) return;
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore non-active synthetic pointer IDs.
+    }
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
@@ -333,8 +339,9 @@ function DraggableCanvasCard({
       setDragging(true);
     }
     if (!drag.didDrag) return;
-    drag.dx = drag.originDx + moveX;
-    drag.dy = drag.originDy + moveY;
+    const scale = Math.max(0.1, getScale());
+    drag.dx = drag.originDx + moveX / scale;
+    drag.dy = drag.originDy + moveY / scale;
     if (cardRef.current) {
       cardRef.current.style.transform = `translate3d(${drag.dx}px, ${drag.dy}px, 0) rotate(${anchor.rotation}deg)`;
     }
@@ -343,8 +350,12 @@ function DraggableCanvasCard({
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore non-active synthetic pointer IDs.
     }
     dragRef.current = null;
     setDragging(false);
@@ -495,7 +506,7 @@ export function CanvasStage({
       },
       recenter: () => camera.recenter(),
     };
-  }, [camera, cardOffsets, stageHandleRef]);
+  }, [camera.focusPoint, camera.recenter, cardOffsets, stageHandleRef]);
 
   const yunqueProject = projects.find((p) => p.id === "yunque") ?? projects[0];
   const otherProjects = projects.filter((p) => p.id !== "yunque");
@@ -506,7 +517,9 @@ export function CanvasStage({
       <div
         ref={camera.viewportRef}
         {...camera.pointerHandlers}
-        className="studio-dot-grid relative hidden h-[calc(100svh-64px)] w-full touch-none overflow-hidden select-none lg:block"
+        className={`studio-dot-grid relative hidden h-[calc(100svh-69px)] w-full touch-none overflow-hidden select-none lg:block ${
+          camera.isPanning ? "cursor-grabbing" : "cursor-grab"
+        }`}
       >
         {/* Top floating instruction pill (tTgA4) */}
         <div
@@ -623,6 +636,7 @@ export function CanvasStage({
               project={project}
               isSelected={selectedProjectId === project.id}
               offset={cardOffsets[project.id as V1ProjectId]}
+              getScale={camera.getScale}
               onOffsetCommit={handleOffsetCommit}
               onSelect={onSelectProject}
               onOpen={onOpenProject}
@@ -701,7 +715,7 @@ export function CanvasStage({
                     style={{
                       backgroundColor: STUDIO_ACCENT_CSS_VAR.yunque,
                     }}
-                    className="min-h-[34px] cursor-pointer rounded-full px-3.5 text-[11px] font-bold text-[var(--studio-colors-ink)]"
+                    className="min-h-[44px] cursor-pointer rounded-full px-3.5 text-[11px] font-bold text-[var(--studio-colors-ink)]"
                   >
                     {yunqueProject.primaryActionLabel}
                   </button>
@@ -780,7 +794,7 @@ export function CanvasStage({
                           backgroundColor:
                             STUDIO_ACCENT_CSS_VAR[project.accentToken],
                         }}
-                        className="min-h-[36px] cursor-pointer rounded-full px-3.5 text-[11px] font-bold text-[var(--studio-colors-ink)]"
+                        className="min-h-[44px] cursor-pointer rounded-full px-3.5 text-[11px] font-bold text-[var(--studio-colors-ink)]"
                       >
                         {project.primaryActionLabel}
                       </button>
